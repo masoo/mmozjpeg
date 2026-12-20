@@ -21,20 +21,31 @@ jobs:
       - uses: actions/checkout@v7
       - name: Install mozjpeg
         run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake nasm
-          curl -sSfL https://github.com/mozilla/mozjpeg/archive/refs/tags/v4.1.5.tar.gz | tar xz -C "$RUNNER_TEMP"
-          cd "$RUNNER_TEMP/mozjpeg-4.1.5"
-          cmake -B build -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/mozjpeg" -DENABLE_SHARED=OFF -DPNG_SUPPORTED=OFF .
-          cmake --build build --parallel
-          cmake --install build
-          echo "$RUNNER_TEMP/mozjpeg/bin" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/mozjpeg/bin/cjpeg" -version
+          bash -ex > "$RUNNER_TEMP/install.log" 2>&1 <<'EOS' || {
+            sudo apt-get update
+            sudo apt-get install -y cmake nasm
+            curl -sSfL https://github.com/mozilla/mozjpeg/archive/refs/tags/v4.1.5.tar.gz | tar xz -C "$RUNNER_TEMP"
+            cd "$RUNNER_TEMP/mozjpeg-4.1.5"
+            cmake -B build -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/mozjpeg" -DENABLE_SHARED=OFF -DPNG_SUPPORTED=OFF .
+            cmake --build build --parallel
+            cmake --install build
+            echo "$RUNNER_TEMP/mozjpeg/bin" >> "$GITHUB_PATH"
+            "$RUNNER_TEMP/mozjpeg/bin/cjpeg" -version
+          EOS
+            cat "$RUNNER_TEMP/install.log"
+            python3 "$GITHUB_WORKSPACE/.github/annotate-log.py" "$RUNNER_TEMP/install.log"
+            exit 1
+          }
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
-      - run: bundle exec rake
+      - run: |
+          bundle exec rspec --no-color --format progress > "$RUNNER_TEMP/rspec.log" 2>&1 || {
+            cat "$RUNNER_TEMP/rspec.log"
+            python3 "$GITHUB_WORKSPACE/.github/annotate-log.py" "$RUNNER_TEMP/rspec.log"
+            exit 1
+          }
 
   # mozjpeg 3.3.1 is the oldest supported version.
   mozjpeg3:
@@ -58,7 +69,12 @@ jobs:
         with:
           ruby-version: "3.4"
           bundler-cache: true
-      - run: bundle exec rake
+      - run: |
+          bundle exec rspec --no-color --format progress > "$RUNNER_TEMP/rspec.log" 2>&1 || {
+            cat "$RUNNER_TEMP/rspec.log"
+            python3 "$GITHUB_WORKSPACE/.github/annotate-log.py" "$RUNNER_TEMP/rspec.log"
+            exit 1
+          }
 
   # Homebrew provides mozjpeg 4, but doesn't link it.
   macos:
@@ -75,4 +91,9 @@ jobs:
         with:
           ruby-version: "3.4"
           bundler-cache: true
-      - run: bundle exec rake
+      - run: |
+          bundle exec rspec --no-color --format progress > "$RUNNER_TEMP/rspec.log" 2>&1 || {
+            cat "$RUNNER_TEMP/rspec.log"
+            python3 "$GITHUB_WORKSPACE/.github/annotate-log.py" "$RUNNER_TEMP/rspec.log"
+            exit 1
+          }
