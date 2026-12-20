@@ -9,3 +9,9 @@
 
 # rspec failure tracking
 .rspec_status
+
+# Claude Code worktrees
+/.claude/worktrees/
+
+# Ruby version managers
+.ruby-version
