@@ -126,7 +126,6 @@ RSpec.describe Mmozjpeg do
     end
 
     {
-      {report: true} => ["-report"],
       {strict: true} => ["-strict"],
       {nojfif: true} => ["-nojfif"]
     }.each do |options, switches|
@@ -139,6 +138,18 @@ RSpec.describe Mmozjpeg do
         expect(s.exitstatus).to eq(0)
         expect(o.b).to start_with(jpeg_signature)
       end
+    end
+
+    it "supports report with mozjpeg 4" do
+      expect(args_for(report: true)).to eq(["cjpeg", "-report", infile])
+
+      skip "requires mozjpeg 4" if self.class.mozjpeg_major < 4
+      RSpec::Mocks.space.proxy_for(Open3).reset
+      o, s = nil
+      # Keep the thousands of progress lines out of the test log.
+      expect { o, s = optimize(report: true) }.to output(/Pass \d+\/\d+/).to_stderr_from_any_process
+      expect(s.exitstatus).to eq(0)
+      expect(o.b).to start_with(jpeg_signature)
     end
 
     it "supports verbose and debug" do
