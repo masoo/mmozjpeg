@@ -4,7 +4,9 @@ Wrapper library for mozjpeg.
 
 ## Installation
 
-First, install [mozjpeg](https://github.com/mozilla/mozjpeg) 3.3.1 or later, and put its `cjpeg` in `PATH`.
+Ruby 3.4 or later is required.
+
+First, install [mozjpeg](https://github.com/mozilla/mozjpeg) 3.3.1 or later, and put its `cjpeg` in `PATH`. Both 3.x and 4.x are supported. Homebrew provides 4.x, but doesn't link it.
 
 Add this line to your application's Gemfile:
 
@@ -64,7 +66,7 @@ Mmozjpeg::Cjpeg.supported? # => true
 | `tune` | `-tune-*` | `"psnr"`, `"hvs-psnr"` (default), `"ssim"` or `"ms-ssim"` |
 | `noovershoot` | `-noovershoot` | Disable black-on-white deringing via overshoot |
 | `nojfif` | `-nojfif` | Do not write the JFIF header (mozjpeg 4) |
-| `arithmetic` | `-arithmetic` | Use arithmetic coding |
+| `arithmetic` | `-arithmetic` | Use arithmetic coding. cjpeg fails if it was built without it, as Homebrew does |
 | `dct` | `-dct` | `"int"` (default), `"fast"` or `"float"` |
 | `quant_baseline` | `-quant-baseline` | Use 8-bit quantization table entries |
 | `quant_table` | `-quant-table` | Predefined quantization table (0-8) |
