@@ -38,6 +38,12 @@ RSpec.describe Mmozjpeg do
       @mozjpeg_major ||= Open3.capture2e("cjpeg", "-version").first[/mozjpeg version (\d+)/, 1].to_i
     end
 
+    # Arithmetic coding can be disabled when mozjpeg is built, as Homebrew does.
+    def self.arithmetic?
+      return @arithmetic unless @arithmetic.nil?
+      @arithmetic = !Open3.capture2e("cjpeg", "-arithmetic", "-version").first.include?("not supported")
+    end
+
     def optimize(**options)
       Mmozjpeg::Cjpeg.optimize(infile: infile, **options)
     end
@@ -109,11 +115,13 @@ RSpec.describe Mmozjpeg do
       {sample: "2x2,1x1,1x1"} => ["-sample", "2x2,1x1,1x1"]
     }.each do |options, switches|
       it "supports #{options}" do
+        expect(args_for(**options)).to eq(["cjpeg", *switches, infile])
+
+        skip "requires arithmetic coding" if options[:arithmetic] && !self.class.arithmetic?
+        RSpec::Mocks.space.proxy_for(Open3).reset
         o, s = optimize(**options)
         expect(s.exitstatus).to eq(0)
         expect(o.b).to start_with(jpeg_signature)
-
-        expect(args_for(**options)).to eq(["cjpeg", *switches, infile])
       end
     end
 
@@ -177,6 +185,7 @@ RSpec.describe Mmozjpeg do
     end
 
     it "uses arithmetic coding with arithmetic" do
+      skip "requires arithmetic coding" unless self.class.arithmetic?
       o, _ = optimize(arithmetic: true)
       expect(frame(o).first).to eq(0xCA)
     end

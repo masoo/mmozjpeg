@@ -26,7 +26,7 @@ jobs:
             sudo apt-get install -y cmake nasm
             curl -sSfL https://github.com/mozilla/mozjpeg/archive/refs/tags/v4.1.5.tar.gz | tar xz -C "$RUNNER_TEMP"
             cd "$RUNNER_TEMP/mozjpeg-4.1.5"
-            cmake -B build -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/mozjpeg" -DENABLE_SHARED=OFF -DPNG_SUPPORTED=OFF .
+            cmake -B build -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/mozjpeg" -DENABLE_SHARED=OFF -DPNG_SUPPORTED=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 .
             cmake --build build --parallel
             cmake --install build
             echo "$RUNNER_TEMP/mozjpeg/bin" >> "$GITHUB_PATH"
