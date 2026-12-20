@@ -1,0 +1,78 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # No distribution of Linux provides mozjpeg, so build it.
+  test:
+    name: Ruby ${{ matrix.ruby }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["3.4", "4.0"]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install mozjpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake nasm
+          curl -sSfL https://github.com/mozilla/mozjpeg/archive/refs/tags/v4.1.5.tar.gz | tar xz -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/mozjpeg-4.1.5"
+          cmake -B build -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/mozjpeg" -DENABLE_SHARED=OFF -DPNG_SUPPORTED=OFF .
+          cmake --build build --parallel
+          cmake --install build
+          echo "$RUNNER_TEMP/mozjpeg/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/mozjpeg/bin/cjpeg" -version
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      - run: bundle exec rake
+
+  # mozjpeg 3.3.1 is the oldest supported version.
+  mozjpeg3:
+    name: mozjpeg 3.3.1
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install mozjpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool nasm pkg-config
+          curl -sSfL https://github.com/mozilla/mozjpeg/archive/refs/tags/v3.3.1.tar.gz | tar xz -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/mozjpeg-3.3.1"
+          autoreconf -fiv
+          ./configure --prefix="$RUNNER_TEMP/mozjpeg" --disable-shared
+          make -j"$(nproc)"
+          make install
+          echo "$RUNNER_TEMP/mozjpeg/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/mozjpeg/bin/cjpeg" -version
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+      - run: bundle exec rake
+
+  # Homebrew provides mozjpeg 4, but doesn't link it.
+  macos:
+    name: macOS (Homebrew)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install mozjpeg
+        run: |
+          brew install mozjpeg
+          echo "$(brew --prefix mozjpeg)/bin" >> "$GITHUB_PATH"
+          "$(brew --prefix mozjpeg)/bin/cjpeg" -version
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+      - run: bundle exec rake
